@@ -4,29 +4,29 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Services\OcrSpaceService;
+use App\Services\TransactionExcelExporter;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class TransactionController extends Controller
 {
     public function index(Request $request): View
     {
         $userId = Auth::id();
-        $query = Transaction::where('user_id', $userId)
+        $baseQuery = Transaction::where('user_id', $userId)
             ->with('category');
 
         if ($request->filled('type') && in_array($request->type, ['income', 'expense'])) {
-            $query->where('type', $request->type);
-        }
-
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $baseQuery->where('type', $request->type);
         }
 
         $today = now();
@@ -43,6 +43,15 @@ class TransactionController extends Controller
                 case 'this_month':
                     $startDate = $today->copy()->startOfMonth()->toDateString();
                     $endDate = $today->copy()->endOfMonth()->toDateString();
+                    break;
+                case 'paycheck':
+                    if ($today->day >= 25) {
+                        $startDate = $today->copy()->day(25)->toDateString();
+                        $endDate = $today->copy()->addMonthNoOverflow()->day(24)->toDateString();
+                    } else {
+                        $startDate = $today->copy()->subMonthNoOverflow()->day(25)->toDateString();
+                        $endDate = $today->copy()->day(24)->toDateString();
+                    }
                     break;
                 case 'last_month':
                     $startDate = $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString();
@@ -64,16 +73,16 @@ class TransactionController extends Controller
         }
 
         if ($startDate) {
-            $query->whereDate('transaction_date', '>=', $startDate);
+            $baseQuery->whereDate('transaction_date', '>=', $startDate);
         }
 
         if ($endDate) {
-            $query->whereDate('transaction_date', '<=', $endDate);
+            $baseQuery->whereDate('transaction_date', '<=', $endDate);
         }
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function ($q) use ($search) {
+            $baseQuery->where(function ($q) use ($search) {
                 $q->where('description', 'like', "%{$search}%")
                     ->orWhereHas('category', function ($catQuery) use ($search) {
                         $catQuery->where('name', 'like', "%{$search}%");
@@ -81,9 +90,18 @@ class TransactionController extends Controller
             });
         }
 
+        $query = clone $baseQuery;
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
         $totalFilteredIncome = (clone $query)->where('type', 'income')->sum('amount');
         $totalFilteredExpense = (clone $query)->where('type', 'expense')->sum('amount');
         $netFiltered = $totalFilteredIncome - $totalFilteredExpense;
+
+        // Chart category breakdown uses period/search/type scope without locking out sibling categories
+        $chartTotalExpense = (float) (clone $baseQuery)->where('type', 'expense')->sum('amount');
+        $selectedCategoryId = $request->filled('category_id') ? (int) $request->category_id : null;
 
         // Prepare Expense Chart Data
         $expenseChartDaily = [];
@@ -92,11 +110,12 @@ class TransactionController extends Controller
         $expenseChartPeakDay = null;
         $expenseChartDailyAvg = 0;
 
-        if ($totalFilteredExpense > 0) {
+        if ($chartTotalExpense > 0) {
+            $chartCategoryBaseQuery = (clone $baseQuery)->where('type', 'expense')->reorder();
             $expenseBaseQuery = (clone $query)->where('type', 'expense')->reorder();
 
-            // 1. Category Breakdown
-            $categorySums = (clone $expenseBaseQuery)
+            // 1. Category Breakdown (all categories in active period so user can switch/toggle freely)
+            $categorySums = (clone $chartCategoryBaseQuery)
                 ->selectRaw('category_id, SUM(amount) as total')
                 ->groupBy('category_id')
                 ->orderByDesc('total')
@@ -108,14 +127,14 @@ class TransactionController extends Controller
             $catCount = $categorySums->count();
 
             foreach ($categorySums as $catSum) {
-                $pct = $totalFilteredExpense > 0 ? ($catSum->total / $totalFilteredExpense) * 100 : 0;
+                $pct = $chartTotalExpense > 0 ? ($catSum->total / $chartTotalExpense) * 100 : 0;
                 $strokeLength = ($pct / 100) * $circumference;
                 $gap = ($catCount > 1 && $strokeLength > 3) ? 2.5 : 0;
                 $dashLength = max(0.5, $strokeLength - $gap);
                 $dashGap = $circumference - $dashLength;
 
                 $expenseChartCategories[] = [
-                    'id' => $catSum->category_id,
+                    'id' => (int) $catSum->category_id,
                     'name' => $catSum->category->name ?? 'Lainnya',
                     'color' => $catSum->category->color ?? '#f43f5e',
                     'icon' => $catSum->category->icon ?? 'tag',
@@ -129,12 +148,12 @@ class TransactionController extends Controller
             }
 
             // 2. Daily Trend
-            if ($request->filled('start_date') || $request->filled('end_date')) {
+            if ($startDate || $endDate) {
                 $firstExpenseDate = (clone $expenseBaseQuery)->min('transaction_date');
                 $lastExpenseDate = (clone $expenseBaseQuery)->max('transaction_date');
 
-                $startStr = $request->start_date ?: ($firstExpenseDate ? Carbon::parse($firstExpenseDate)->toDateString() : now()->toDateString());
-                $endStr = $request->end_date ?: ($lastExpenseDate ? Carbon::parse($lastExpenseDate)->toDateString() : now()->toDateString());
+                $startStr = $startDate ?: ($firstExpenseDate ? Carbon::parse($firstExpenseDate)->toDateString() : now()->toDateString());
+                $endStr = $endDate ?: ($lastExpenseDate ? Carbon::parse($lastExpenseDate)->toDateString() : now()->toDateString());
 
                 $startDateObj = Carbon::parse($startStr)->startOfDay();
                 $endDateObj = Carbon::parse($endStr)->startOfDay();
@@ -221,6 +240,8 @@ class TransactionController extends Controller
             'totalFilteredIncome',
             'totalFilteredExpense',
             'netFiltered',
+            'chartTotalExpense',
+            'selectedCategoryId',
             'expenseChartDaily',
             'expenseChartCategories',
             'expenseChartMaxDaily',
@@ -230,6 +251,157 @@ class TransactionController extends Controller
             'endDate',
             'preset'
         ));
+    }
+
+    /**
+     * Export transactions to Excel (.xlsx) grouped by month with side-by-side couple data.
+     */
+    public function exportExcel(Request $request, TransactionExcelExporter $exporter): BinaryFileResponse
+    {
+        /** @var User $user */
+        $user = Auth::user();
+        $partner = $user->isCoupled() ? $user->partner() : null;
+
+        [$startDate, $endDate] = $this->resolveFilterDateRange($request);
+
+        $selectedCategoryName = null;
+        if ($request->filled('category_id')) {
+            $selectedCategoryName = Category::where('user_id', $user->id)
+                ->where('id', $request->category_id)
+                ->value('name');
+        }
+
+        $userTransactions = $this->buildFilteredExportQuery(
+            userId: $user->id,
+            request: $request,
+            startDate: $startDate,
+            endDate: $endDate,
+            categoryId: $request->filled('category_id') ? (int) $request->category_id : null,
+            categoryName: null,
+        )->get();
+
+        $partnerTransactions = $partner !== null
+            ? $this->buildFilteredExportQuery(
+                userId: $partner->id,
+                request: $request,
+                startDate: $startDate,
+                endDate: $endDate,
+                categoryId: null,
+                categoryName: $selectedCategoryName,
+            )->get()
+            : collect();
+
+        $filePath = $exporter->generate($user, $userTransactions, $partner, $partnerTransactions);
+        $suffix = $partner !== null ? '-couple' : '';
+        $filename = 'catat-duit-transaksi'.$suffix.'-'.now()->format('Y-m-d').'.xlsx';
+
+        return response()->download($filePath, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Resolve start and end dates from query parameters or preset.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    private function resolveFilterDateRange(Request $request): array
+    {
+        $today = now();
+        $preset = $request->query('preset');
+        $startDate = $request->query('start_date');
+        $endDate = $request->query('end_date');
+
+        if ($preset && ! $startDate && ! $endDate) {
+            switch ($preset) {
+                case 'today':
+                    $startDate = $today->toDateString();
+                    $endDate = $today->toDateString();
+                    break;
+                case 'this_month':
+                    $startDate = $today->copy()->startOfMonth()->toDateString();
+                    $endDate = $today->copy()->endOfMonth()->toDateString();
+                    break;
+                case 'paycheck':
+                    if ($today->day >= 25) {
+                        $startDate = $today->copy()->day(25)->toDateString();
+                        $endDate = $today->copy()->addMonthNoOverflow()->day(24)->toDateString();
+                    } else {
+                        $startDate = $today->copy()->subMonthNoOverflow()->day(25)->toDateString();
+                        $endDate = $today->copy()->day(24)->toDateString();
+                    }
+                    break;
+                case 'last_month':
+                    $startDate = $today->copy()->subMonthNoOverflow()->startOfMonth()->toDateString();
+                    $endDate = $today->copy()->subMonthNoOverflow()->endOfMonth()->toDateString();
+                    break;
+                case '7_days':
+                    $startDate = $today->copy()->subDays(6)->toDateString();
+                    $endDate = $today->toDateString();
+                    break;
+                case '30_days':
+                    $startDate = $today->copy()->subDays(29)->toDateString();
+                    $endDate = $today->toDateString();
+                    break;
+                case 'all':
+                    $startDate = null;
+                    $endDate = null;
+                    break;
+            }
+        }
+
+        return [$startDate, $endDate];
+    }
+
+    /**
+     * Build a filtered transaction query for Excel export.
+     *
+     * @return Builder<Transaction>
+     */
+    private function buildFilteredExportQuery(
+        int $userId,
+        Request $request,
+        ?string $startDate,
+        ?string $endDate,
+        ?int $categoryId,
+        ?string $categoryName,
+    ): Builder {
+        $query = Transaction::where('user_id', $userId)
+            ->with('category')
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id');
+
+        if ($request->filled('type') && in_array($request->type, ['income', 'expense'])) {
+            $query->where('type', $request->type);
+        }
+
+        if ($categoryId !== null) {
+            $query->where('category_id', $categoryId);
+        } elseif ($categoryName !== null) {
+            $query->whereHas('category', function ($catQuery) use ($categoryName) {
+                $catQuery->where('name', $categoryName);
+            });
+        }
+
+        if ($startDate) {
+            $query->whereDate('transaction_date', '>=', $startDate);
+        }
+
+        if ($endDate) {
+            $query->whereDate('transaction_date', '<=', $endDate);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('description', 'like', "%{$search}%")
+                    ->orWhereHas('category', function ($catQuery) use ($search) {
+                        $catQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        return $query;
     }
 
     public function store(Request $request): RedirectResponse

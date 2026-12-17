@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coming Soon — cpns.online</title>
+    <meta name="description" content="cpns.online — Platform Latihan Tryout Seleksi CPNS dalam Format Lembar CAT Sesungguhnya. Segera Hadir.">
+
+    <!-- Fonts: Newsreader (Serif) + Plus Jakarta Sans + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Newsreader"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            DEFAULT: '#172b59',
+                            hover: '#112042',
+                            light: '#f1f5f9',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Smooth Fade In Entrance Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-1 { animation: fadeInUp 0.7s ease-out forwards; }
+        .animate-fade-2 { animation: fadeInUp 0.7s ease-out 0.15s forwards; opacity: 0; }
+        .animate-fade-3 { animation: fadeInUp 0.7s ease-out 0.3s forwards; opacity: 0; }
+        .animate-fade-4 { animation: fadeInUp 0.7s ease-out 0.45s forwards; opacity: 0; }
+
+        /* Shimmer Loading Beam Animation */
+        @keyframes shimmerBeam {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(200%); }
+        }
+        .shimmer-active {
+            animation: shimmerBeam 2s infinite ease-in-out;
+        }
+
+        /* Subtle Pulse for Coming Soon Dots */
+        @keyframes dotPulse {
+            0%, 20% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .dot-1 { animation: dotPulse 1.4s infinite; }
+        .dot-2 { animation: dotPulse 1.4s infinite 0.2s; }
+        .dot-3 { animation: dotPulse 1.4s infinite 0.4s; }
+    </style>
+</head>
+<body class="bg-[#ffffff] text-slate-800 font-sans antialiased min-h-screen flex flex-col justify-between selection:bg-navy selection:text-white">
+
+    <!-- Top Loading Bar Motion (Vercel/GitHub Style) -->
+    <div class="w-full h-1 bg-slate-100 overflow-hidden relative">
+        <div class="h-full bg-gradient-to-r from-navy via-indigo-500 to-navy w-full shimmer-active"></div>
+    </div>
+
+    <!-- Navbar Minimalis -->
+    <header class="w-full border-b border-slate-100 py-4 px-6 sm:px-10">
+        <div class="max-w-5xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <span class="text-xl font-bold tracking-tight text-slate-900 font-sans">
+                    cpns<span class="text-navy">.online</span>
+                </span>
+                <span class="hidden sm:inline text-xs font-mono text-slate-400 pl-3 border-l border-slate-200 uppercase tracking-wider">
+                    Simulasi CAT SKD
+                </span>
+            </div>
+
+            <!-- Status Indicator with Pulse Motion -->
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 border border-slate-200 text-slate-700 text-xs font-mono">
+                <span class="relative flex h-2 w-2">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span>System Loading...</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- Main Single Section Hero -->
+    <main class="flex-1 flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
+        <div class="max-w-3xl mx-auto text-center space-y-6">
+            
+            <!-- Eyebrow Tag -->
+            <div class="animate-fade-1 inline-flex items-center gap-2 text-[11px] sm:text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+                <span class="text-navy font-semibold">PLATFORM TRYOUT CPNS</span>
+                <span>•</span>
+                <span>STANDAR RESMI BKN</span>
+            </div>
+
+            <!-- TULISAN BESAR: COMING SOON dengan Motion Titik Loading -->
+            <div class="animate-fade-2">
+                <h1 class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-serif font-bold text-slate-900 tracking-tight leading-none inline-block">
+                    Coming Soon<span class="text-navy inline-flex tracking-normal ml-1"><span class="dot-1">.</span><span class="dot-2">.</span><span class="dot-3">.</span></span>
+                </h1>
+            </div>
+
+            <!-- Animated Motion Loading Progress Widget -->
+            <div class="animate-fade-2 max-w-sm mx-auto pt-2 pb-1 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-mono text-slate-500">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-navy text-[10px]"></i>
+                        <span id="loading-step" class="transition-all duration-300">Menyiapkan instrumen CAT BKN...</span>
+                    </span>
+                    <span id="loading-pct" class="font-bold font-mono text-navy">92%</span>
+                </div>
+                
+                <!-- Animated Progress Bar with Shimmer Beam -->
+                <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200 relative">
+                    <div id="progress-bar" class="h-full bg-navy rounded-full transition-all duration-500 relative overflow-hidden" style="width: 92%;">
+                        <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent shimmer-active"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subheading Serif Editorial -->
+            <p class="animate-fade-3 text-lg sm:text-2xl font-serif text-slate-700 italic max-w-2xl mx-auto leading-snug">
+                "Latihan Seleksi CPNS dalam Format Lembar CAT Sesungguhnya."
+            </p>
+
+            <!-- Deskripsi Singkat -->
+            <p class="animate-fade-3 text-xs sm:text-sm text-slate-500 max-w-xl mx-auto leading-relaxed font-sans">
+                Platform tryout mandiri berbasis bank soal terkurasi TWK, TIU, dan TKP dengan sistem pewaktuan ujian riil, penilaian ambang batas otomatis.
+            </p>
+
+            <!-- Form Simpel Notifikasi / Waiting List -->
+            <!-- <div class="animate-fade-4 pt-3 max-w-md mx-auto">
+                <form id="notify-form" onsubmit="handleNotify(event)" class="space-y-2.5">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input 
+                            type="text" 
+                            id="notify-input" 
+                            required 
+                            placeholder="Ketik email atau WhatsApp Anda..." 
+                            class="flex-1 px-4 py-3 rounded-lg border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-navy/20 focus:border-navy transition"
+                        >
+                        <button 
+                            type="submit" 
+                            id="notify-btn" 
+                            class="px-5 py-3 rounded-lg bg-navy hover:bg-navy-hover text-white font-medium text-xs sm:text-sm transition shrink-0 shadow-sm flex items-center justify-center gap-2"
+                        >
+                            <span>Ingatkan Saya</span>
+                        </button>
+                    </div>
+
+                    <div id="notify-alert" class="hidden text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5 text-center">
+                        <i class="fa-solid fa-check text-emerald-600 mr-1"></i> Terima kasih! Anda akan dikabari saat web resmi dibuka.
+                    </div>
+                </form>
+
+                <p class="text-[11px] text-slate-400 mt-2 font-mono">
+                    ✓ Akses Tryout Gratis untuk pendaftar awal • Tanpa spam
+                </p>
+            </div> -->
+
+            <!-- Mini Specs Badge -->
+            <div class="animate-fade-4 pt-6 border-t border-slate-100 flex flex-wrap items-center justify-center gap-4 sm:gap-8 text-xs font-mono text-slate-500">
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-clock text-navy text-[11px]"></i>
+                    <span>Rekomendasi Pembelajaran</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-list-check text-navy text-[11px]"></i>
+                    <span>1.000 + Bank Soal</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-simple text-navy text-[11px]"></i>
+                    <span>Passing Grade BKN</span>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer 1 Baris Minimalis -->
+    <footer class="w-full border-t border-slate-100 py-4 px-6 text-center text-xs text-slate-400 font-mono">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>&copy; 2026 cpns.online — Persiapan Seleksi CPNS Mandiri</span>
+            <span class="text-slate-300 hidden sm:inline">•</span>
+            <span class="text-[11px]">Format Ujian Sesuai Kisi-kisi Resmi MenPAN-RB</span>
+        </div>
+    </footer>
+
+    <!-- Interactive Script for Motion Loading & Form -->
+    <script>
+        // Dynamic Loading Motion Effect
+        const steps = [
+            { text: "Memuat bank soal TWK, TIU, TKP...", pct: 84 },
+            { text: "Sinkronisasi pewaktuan server 100 menit...", pct: 89 },
+            { text: "Konfigurasi passing grade resmi BKN...", pct: 94 },
+            { text: "Tahap finalisasi perankingan nasional...", pct: 98 },
+            { text: "Sistem hampir siap diluncurkan...", pct: 99 }
+        ];
+
+        let stepIndex = 0;
+        const stepEl = document.getElementById('loading-step');
+        const pctEl = document.getElementById('loading-pct');
+        const barEl = document.getElementById('progress-bar');
+
+        setInterval(() => {
+            stepIndex = (stepIndex + 1) % steps.length;
+            const current = steps[stepIndex];
+            
+            stepEl.style.opacity = '0';
+            setTimeout(() => {
+                stepEl.textContent = current.text;
+                stepEl.style.opacity = '1';
+            }, 200);
+
+            pctEl.textContent = current.pct + '%';
+            barEl.style.width = current.pct + '%';
+        }, 3000);
+
+        // Form handler
+        function handleNotify(e) {
+            e.preventDefault();
+            const input = document.getElementById('notify-input');
+            const btn = document.getElementById('notify-btn');
+            const alert = document.getElementById('notify-alert');
+
+            if (!input.value.trim()) return;
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyimpan...';
+
+            setTimeout(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<span>Terdaftar</span> <i class="fa-solid fa-check ml-1"></i>';
+                btn.classList.add('bg-emerald-700');
+                alert.classList.remove('hidden');
+                input.value = '';
+            }, 500);
+        }
+    </script>
+</body>
+</html>

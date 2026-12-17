@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Couple;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\OcrSpaceService;
@@ -358,5 +359,81 @@ class TransactionTest extends TestCase
         $responseLastMonth->assertStatus(200);
         $responseLastMonth->assertSee('Transaksi Bulan Lalu');
         $responseLastMonth->assertDontSee('Transaksi Hari Ini');
+    }
+
+    public function test_transaction_excel_export_groups_by_month_and_includes_couple_side_by_side(): void
+    {
+        $couple = Couple::create(['name' => 'Tim Hemat']);
+        $user = User::factory()->create(['name' => 'Andi', 'couple_id' => $couple->id]);
+        $partner = User::factory()->create(['name' => 'Budi', 'couple_id' => $couple->id]);
+
+        $userCat = $user->categories()->create([
+            'name' => 'Makanan',
+            'type' => 'expense',
+            'icon' => 'utensils',
+            'color' => '#f97316',
+        ]);
+
+        $partnerCat = $partner->categories()->create([
+            'name' => 'Belanja',
+            'type' => 'expense',
+            'icon' => 'shopping-cart',
+            'color' => '#8b5cf6',
+        ]);
+
+        // December 2026 transactions (both user & partner)
+        $user->transactions()->create([
+            'category_id' => $userCat->id,
+            'type' => 'expense',
+            'amount' => 45000,
+            'transaction_date' => '2026-12-10',
+            'description' => 'Makan Siang Andi',
+        ]);
+
+        $partner->transactions()->create([
+            'category_id' => $partnerCat->id,
+            'type' => 'expense',
+            'amount' => 120000,
+            'transaction_date' => '2026-12-11',
+            'description' => 'Belanja Bulanan Budi',
+        ]);
+
+        // November 2026 transaction (only user)
+        $user->transactions()->create([
+            'category_id' => $userCat->id,
+            'type' => 'expense',
+            'amount' => 30000,
+            'transaction_date' => '2026-11-15',
+            'description' => 'Kopi November Andi',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('transactions.export-excel'));
+
+        $response->assertStatus(200);
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $file = $response->baseResponse->getFile();
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($file->getPathname()) === true);
+
+        $workbookXml = $zip->getFromName('xl/workbook.xml');
+        $sheet1Xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $sheet2Xml = $zip->getFromName('xl/worksheets/sheet2.xml');
+        $zip->close();
+
+        $this->assertNotFalse($workbookXml);
+        $this->assertNotFalse($sheet1Xml);
+        $this->assertNotFalse($sheet2Xml);
+
+        // Sheet 1 is December 2026: left (A-E) has Andi, right (G-K) has Budi
+        $this->assertStringContainsString('DATA SAYA — Andi', $sheet1Xml);
+        $this->assertStringContainsString('DATA COUPLE — Budi', $sheet1Xml);
+        $this->assertStringContainsString('c r="C5"', $sheet1Xml);
+        $this->assertStringContainsString('Makan Siang Andi', $sheet1Xml);
+        $this->assertStringContainsString('c r="I5"', $sheet1Xml);
+        $this->assertStringContainsString('Belanja Bulanan Budi', $sheet1Xml);
+
+        // Sheet 2 is November 2026
+        $this->assertStringContainsString('Kopi November Andi', $sheet2Xml);
     }
 }

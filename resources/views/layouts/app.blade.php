@@ -99,16 +99,16 @@
 </head>
 <body class="min-h-screen bg-[#07090E] text-slate-100 antialiased flex flex-col justify-start items-center select-none font-sans">
 
-    <!-- App Frame Canvas (Seamless full-bleed on mobile, luxury spacious dashboard on desktop) -->
-    <div class="w-full max-w-md lg:max-w-7xl min-h-screen lg:min-h-[92vh] surface-canvas text-slate-100 sm:my-6 sm:rounded-3xl sm:border sm:border-white/[0.08] sm:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] relative flex flex-col lg:flex-row flex-1 lg:overflow-hidden">
+    <!-- App Frame Canvas (Seamless full-bleed on mobile & desktop, balanced on tablet) -->
+    <div class="w-full max-w-md md:max-w-4xl lg:max-w-none min-h-screen surface-canvas text-slate-100 md:my-4 lg:my-0 md:rounded-3xl lg:rounded-none md:border md:border-white/[0.08] lg:border-0 md:shadow-[0_20px_60px_-15px_rgba(0,0,0,0.85)] lg:shadow-none relative flex flex-col flex-1">
         
-        <!-- Desktop Luxury Sidebar (Hidden on mobile < lg) -->
-        <aside class="hidden lg:flex lg:w-64 xl:w-72 lg:flex-col lg:justify-between lg:border-r lg:border-white/[0.08] lg:bg-[#07090E]/80 lg:backdrop-blur-md p-6 flex-shrink-0 z-30">
+        <!-- Desktop Luxury Sidebar (Fixed to viewport on desktop >= lg) -->
+        <aside class="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 xl:w-64 lg:flex-col lg:justify-between lg:border-r lg:border-white/[0.08] lg:bg-[#07090E]/95 lg:backdrop-blur-md p-4 xl:p-5 z-30">
             
-            <div class="space-y-6">
+            <div class="flex-1 min-h-0 overflow-y-auto space-y-4">
                 <!-- Branding Header -->
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/10">
+                    <div class="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 flex items-center justify-center flex-shrink-0 shadow-lg shadow-emerald-500/10">
                         <x-icon name="wallet" class="w-5 h-5 stroke-[2.2]" />
                     </div>
                     <div>
@@ -121,7 +121,7 @@
                 </div>
 
                 <!-- Desktop CTA Buttons -->
-                <div class="space-y-2 pt-2">
+                <div class="space-y-2">
                     <button type="button" 
                             onclick="openTransactionModal()" 
                             class="w-full py-2.5 px-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98] cursor-pointer">
@@ -137,34 +137,34 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <nav class="space-y-1.5 pt-2">
+                <nav class="space-y-1">
                     <a href="{{ route('dashboard') }}" 
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('dashboard') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
+                       class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('dashboard') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
                         <x-icon name="home" class="w-4 h-4 {{ request()->routeIs('dashboard') ? 'stroke-[2.2]' : 'stroke-[1.8]' }}" />
                         <span>Beranda</span>
                     </a>
 
                     <a href="{{ route('transactions.index') }}" 
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('transactions.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
+                       class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('transactions.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
                         <x-icon name="receipt" class="w-4 h-4 {{ request()->routeIs('transactions.*') ? 'stroke-[2.2]' : 'stroke-[1.8]' }}" />
                         <span>Transaksi</span>
                     </a>
 
                     <a href="{{ route('budgets.index') }}" 
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('budgets.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
+                       class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('budgets.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
                         <x-icon name="target" class="w-4 h-4 {{ request()->routeIs('budgets.*') ? 'stroke-[2.2]' : 'stroke-[1.8]' }}" />
                         <span>Anggaran</span>
                     </a>
 
                     <a href="{{ route('categories.index') }}" 
-                       class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('categories.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
+                       class="flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all {{ request()->routeIs('categories.*') ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 shadow-sm' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]' }}">
                         <x-icon name="tags" class="w-4 h-4 {{ request()->routeIs('categories.*') ? 'stroke-[2.2]' : 'stroke-[1.8]' }}" />
                         <span>Kategori</span>
                     </a>
 
                     <button type="button" 
                             onclick="openCoupleModal()" 
-                            class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-pink-300 hover:bg-pink-500/10 cursor-pointer">
+                            class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all text-slate-400 hover:text-pink-300 hover:bg-pink-500/10 cursor-pointer">
                         <span class="w-4 h-4 flex items-center justify-center text-xs">💕</span>
                         <span class="truncate">{{ auth()->user()?->isCoupled() ? 'Couple: ' . Str::limit(auth()->user()->partner()?->name, 12) : 'Hubungkan Pasangan' }}</span>
                     </button>
@@ -172,7 +172,7 @@
             </div>
 
             <!-- Sidebar Footer -->
-            <div class="pt-6 border-t border-white/[0.08] space-y-3">
+            <div class="pt-3.5 mt-3 border-t border-white/[0.08] space-y-2.5 flex-shrink-0">
                 <button type="button" 
                         onclick="openReminderModal()" 
                         class="w-full flex items-center justify-between p-2.5 rounded-xl surface-inset hover:surface-card text-xs text-slate-300 hover:text-white transition-all cursor-pointer">
@@ -212,10 +212,10 @@
         </aside>
 
         <!-- Main Content Area Wrapper -->
-        <div class="flex-1 flex flex-col min-w-0 lg:overflow-y-auto">
+        <div class="flex-1 flex flex-col min-w-0 lg:pl-60 xl:pl-64">
             
             <!-- Desktop Top Navigation Bar (Hidden on Mobile) -->
-            <header class="hidden lg:flex items-center justify-between px-8 py-4 border-b border-white/[0.06] bg-[#0B0F19]/40 backdrop-blur-md flex-shrink-0">
+            <header class="hidden lg:flex items-center justify-between px-6 xl:px-10 py-3.5 border-b border-white/[0.06] bg-[#0B0F19]/80 backdrop-blur-md flex-shrink-0 sticky top-0 z-20">
                 <div class="flex items-center gap-3">
                     <span class="text-xs font-bold text-slate-400 uppercase tracking-widest">
                         @if(request()->routeIs('dashboard'))
@@ -289,8 +289,8 @@
                 </div>
             @endif
 
-            <!-- PWA Install Prompt Banner -->
-            <div id="pwaInstallBanner" class="hidden mx-4 mt-3 p-3 surface-elevated text-white rounded-2xl flex items-center justify-between gap-3 shadow-lg">
+            <!-- PWA Install Prompt Banner (Mobile/Tablet Only) -->
+            <div id="pwaInstallBanner" class="hidden lg:hidden mx-4 mt-3 p-3 surface-elevated text-white rounded-2xl flex items-center justify-between gap-3 shadow-lg">
                 <div class="flex items-center gap-2.5 overflow-hidden">
                     <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center flex-shrink-0">
                         <x-icon name="wallet" class="w-4 h-4 stroke-[2.2]" />
@@ -311,14 +311,16 @@
             </div>
 
             <!-- Main Content Area -->
-            <main class="flex-1 pb-28 lg:pb-8 lg:p-6">
-                @yield('content')
+            <main class="flex-1 pb-28 lg:pb-10 lg:px-6 lg:py-6 xl:px-10 xl:py-7">
+                <div class="w-full lg:max-w-[1440px] lg:mx-auto">
+                    @yield('content')
+                </div>
             </main>
 
         </div>
 
         <!-- Bottom Navigation Bar (Fintech Refined Fixed Dock - Mobile Only) -->
-        <nav class="fixed bottom-0 left-0 right-0 z-40 mx-auto w-full max-w-md surface-dock px-3 pt-2 pb-3 sm:pb-2 sm:rounded-t-2xl lg:hidden shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.8)] backdrop-blur-xl" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom));">
+        <nav class="fixed bottom-0 left-0 right-0 z-40 mx-auto w-full max-w-md md:max-w-4xl surface-dock px-3 pt-2 pb-3 sm:pb-2 sm:rounded-t-2xl lg:hidden shadow-[0_-10px_30px_-5px_rgba(0,0,0,0.8)] backdrop-blur-xl" style="padding-bottom: max(0.65rem, env(safe-area-inset-bottom));">
             <div class="flex items-center justify-around relative">
                 
                 <!-- Tab Beranda -->

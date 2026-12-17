@@ -13,6 +13,12 @@
             <p class="text-[11px] text-slate-400 font-medium">Semua catatan pemasukan dan pengeluaran</p>
         </div>
         <div class="flex items-center gap-1.5">
+            <a href="{{ route('transactions.export-excel', request()->query()) }}"
+               title="Download Excel (per bulan{{ auth()->user()?->isCoupled() ? ' + data Couple' : '' }})"
+               class="px-2.5 py-1.5 surface-card hover:surface-elevated text-sky-300 hover:text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 active:scale-95 border border-sky-500/25 cursor-pointer">
+                <x-icon name="download" class="w-3.5 h-3.5 text-sky-400" />
+                <span>Excel</span>
+            </a>
             <button type="button" 
                     onclick="openTransactionModal(); setTimeout(() => document.getElementById('ocrReceiptInput')?.click(), 150);" 
                     class="px-2.5 py-1.5 surface-card hover:surface-elevated text-emerald-300 hover:text-white rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 active:scale-95 border border-emerald-500/25 cursor-pointer">
@@ -33,12 +39,26 @@
         <form method="GET" action="{{ route('transactions.index') }}" id="transactionFilterForm" class="space-y-3">
             
             <!-- Quick Date Preset Pills -->
+            @php
+                $paycheckStart = now()->day >= 25
+                    ? now()->copy()->day(25)->toDateString()
+                    : now()->copy()->subMonthNoOverflow()->day(25)->toDateString();
+                $paycheckEnd = now()->day >= 25
+                    ? now()->copy()->addMonthNoOverflow()->day(24)->toDateString()
+                    : now()->copy()->day(24)->toDateString();
+            @endphp
             <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar text-xs">
                 <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider flex-shrink-0 mr-0.5">Periode:</span>
                 <button type="button" 
                         onclick="setTransactionPreset('this_month')" 
                         class="px-2.5 py-1 rounded-xl transition-all flex-shrink-0 text-xs font-semibold cursor-pointer {{ (($preset ?? null) === 'this_month' || (($startDate ?? null) === now()->startOfMonth()->toDateString() && ($endDate ?? null) === now()->endOfMonth()->toDateString())) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm' : 'surface-inset text-slate-400 hover:text-white' }}">
                     Bulan Ini
+                </button>
+                <button type="button" 
+                        onclick="setTransactionPreset('paycheck')" 
+                        title="Siklus Gajian (Tgl 25 - 24)"
+                        class="px-2.5 py-1 rounded-xl transition-all flex-shrink-0 text-xs font-semibold cursor-pointer {{ (($preset ?? null) === 'paycheck' || (($startDate ?? null) === $paycheckStart && ($endDate ?? null) === $paycheckEnd)) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 shadow-sm' : 'surface-inset text-slate-400 hover:text-white' }}">
+                    Siklus Gajian
                 </button>
                 <button type="button" 
                         onclick="setTransactionPreset('last_month')" 
@@ -62,25 +82,33 @@
                 </button>
             </div>
 
-            <!-- Search & Filter Fields (Responsive 1-col on mobile, 4-col on desktop) -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                <div class="relative">
-                    <x-icon name="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input type="text" 
-                           name="search" 
-                           value="{{ request('search') }}" 
-                           placeholder="Cari transaksi..." 
-                           class="w-full pl-8 pr-3 py-2 surface-inset rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 select-text">
+            <!-- Search & Filter Fields (Responsive grid with uniform labels & heights) -->
+            <div class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-end">
+                <div class="col-span-2 lg:col-span-3">
+                    <label for="filter_search" class="block text-[10px] text-slate-400 font-semibold mb-1">Pencarian</label>
+                    <div class="relative">
+                        <x-icon name="search" class="w-3.5 h-3.5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <input type="text" 
+                               id="filter_search"
+                               name="search" 
+                               value="{{ request('search') }}" 
+                               placeholder="Cari transaksi..." 
+                               class="w-full h-9 pl-8 pr-3 surface-inset rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 select-text">
+                    </div>
                 </div>
 
-                <div class="flex items-center gap-1.5">
-                    <select name="type" class="w-full px-2.5 py-2 surface-inset rounded-xl text-xs font-medium text-slate-300 focus:outline-none focus:border-emerald-500 select-text">
+                <div class="col-span-1 lg:col-span-2">
+                    <label for="filter_type" class="block text-[10px] text-slate-400 font-semibold mb-1">Tipe</label>
+                    <select id="filter_type" name="type" class="w-full h-9 px-2.5 surface-inset rounded-xl text-xs font-medium text-slate-300 focus:outline-none focus:border-emerald-500 select-text">
                         <option value="" class="bg-[#111726] text-white">Semua Tipe</option>
                         <option value="expense" {{ request('type') == 'expense' ? 'selected' : '' }} class="bg-[#111726] text-white">Pengeluaran</option>
                         <option value="income" {{ request('type') == 'income' ? 'selected' : '' }} class="bg-[#111726] text-white">Pemasukan</option>
                     </select>
+                </div>
 
-                    <select name="category_id" class="w-full px-2.5 py-2 surface-inset rounded-xl text-xs font-medium text-slate-300 focus:outline-none focus:border-emerald-500 select-text">
+                <div class="col-span-1 lg:col-span-3">
+                    <label for="filter_category_id" class="block text-[10px] text-slate-400 font-semibold mb-1">Kategori</label>
+                    <select id="filter_category_id" name="category_id" class="w-full h-9 px-2.5 surface-inset rounded-xl text-xs font-medium text-slate-300 focus:outline-none focus:border-emerald-500 select-text">
                         <option value="" class="bg-[#111726] text-white">Semua Kategori</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }} class="bg-[#111726] text-white">{{ $cat->name }}</option>
@@ -88,35 +116,32 @@
                     </select>
                 </div>
 
-                <!-- Date Range (Grid 2 kolom pada mobile & desktop) -->
-                <div class="grid grid-cols-2 gap-1.5 sm:col-span-2 lg:col-span-2">
-                    <div class="relative">
-                        <label for="filter_start_date" class="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1 cursor-pointer">
-                            <x-icon name="calendar" class="w-3 h-3 text-emerald-400" />
-                            <span>Dari Tgl</span>
-                        </label>
-                        <input type="date" 
-                               name="start_date" 
-                               id="filter_start_date"
-                               value="{{ $startDate ?? request('start_date') }}" 
-                               onclick="try { this.showPicker(); } catch(e) {}"
-                               class="w-full px-2.5 py-2 surface-inset rounded-xl text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
-                               title="Dari Tanggal">
-                    </div>
+                <div class="col-span-1 lg:col-span-2">
+                    <label for="filter_start_date" class="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1 cursor-pointer">
+                        <x-icon name="calendar" class="w-3 h-3 text-emerald-400" />
+                        <span>Dari Tgl</span>
+                    </label>
+                    <input type="date" 
+                           name="start_date" 
+                           id="filter_start_date"
+                           value="{{ $startDate ?? request('start_date') }}" 
+                           onclick="try { this.showPicker(); } catch(e) {}"
+                           class="w-full h-9 px-2.5 surface-inset rounded-xl text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
+                           title="Dari Tanggal">
+                </div>
 
-                    <div class="relative">
-                        <label for="filter_end_date" class="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1 cursor-pointer">
-                            <x-icon name="calendar" class="w-3 h-3 text-emerald-400" />
-                            <span>Sampai Tgl</span>
-                        </label>
-                        <input type="date" 
-                               name="end_date" 
-                               id="filter_end_date"
-                               value="{{ $endDate ?? request('end_date') }}" 
-                               onclick="try { this.showPicker(); } catch(e) {}"
-                               class="w-full px-2.5 py-2 surface-inset rounded-xl text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
-                               title="Sampai Tanggal">
-                    </div>
+                <div class="col-span-1 lg:col-span-2">
+                    <label for="filter_end_date" class="block text-[10px] text-slate-400 font-semibold mb-1 flex items-center gap-1 cursor-pointer">
+                        <x-icon name="calendar" class="w-3 h-3 text-emerald-400" />
+                        <span>Sampai Tgl</span>
+                    </label>
+                    <input type="date" 
+                           name="end_date" 
+                           id="filter_end_date"
+                           value="{{ $endDate ?? request('end_date') }}" 
+                           onclick="try { this.showPicker(); } catch(e) {}"
+                           class="w-full h-9 px-2.5 surface-inset rounded-xl text-xs text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer font-medium"
+                           title="Sampai Tanggal">
                 </div>
             </div>
 
@@ -380,6 +405,18 @@
             const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
             startInput.value = formatDate(first);
             endInput.value = formatDate(last);
+        } else if (preset === 'paycheck') {
+            if (now.getDate() >= 25) {
+                const start = new Date(now.getFullYear(), now.getMonth(), 25);
+                const end = new Date(now.getFullYear(), now.getMonth() + 1, 24);
+                startInput.value = formatDate(start);
+                endInput.value = formatDate(end);
+            } else {
+                const start = new Date(now.getFullYear(), now.getMonth() - 1, 25);
+                const end = new Date(now.getFullYear(), now.getMonth(), 24);
+                startInput.value = formatDate(start);
+                endInput.value = formatDate(end);
+            }
         } else if (preset === 'last_month') {
             const first = new Date(now.getFullYear(), now.getMonth() - 1, 1);
             const last = new Date(now.getFullYear(), now.getMonth(), 0);

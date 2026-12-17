@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="p-4 space-y-5">
+<div class="p-4 lg:p-0 space-y-5 lg:space-y-6">
 
     <!-- Top Navigation Header (Mobile Only) -->
     <div class="flex items-center justify-between pt-1 lg:hidden">
@@ -49,13 +49,14 @@
     </div>
 
     <!-- Responsive Desktop Grid Container -->
-    <div class="lg:grid lg:grid-cols-12 lg:gap-6 lg:space-y-0 space-y-5">
+    <div class="lg:grid lg:grid-cols-12 lg:gap-6 xl:gap-7 lg:items-start lg:space-y-0 space-y-5">
         
-        <!-- Left Column: Balance & Budgets (7-8 cols on lg) -->
-        <div class="lg:col-span-7 xl:col-span-8 space-y-5">
+        <!-- Left Column: Balance & Budgets (7 cols on lg/xl, 8 cols on 2xl) -->
+        <div class="lg:col-span-7 2xl:col-span-8 space-y-5 lg:space-y-6">
 
             <!-- Hero Balance & Financial Ledger Card -->
-            <div class="surface-card rounded-3xl p-5 sm:p-6 shadow-xl space-y-4 relative overflow-hidden">
+            <div class="surface-card rounded-3xl p-5 sm:p-6 xl:p-7 shadow-xl space-y-4 sm:space-y-5 relative overflow-hidden">
+                <div class="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-20 {{ $scope === 'couple' ? 'bg-pink-500' : 'bg-emerald-500' }}"></div>
                 
                 <!-- Couple Switcher / Pairing Status Bar -->
                 @if($isCoupled && $partner)
@@ -114,7 +115,7 @@
                 </div>
 
                 <div>
-                    <div class="text-3xl font-extrabold tracking-tight text-white num-tabular">
+                    <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white num-tabular">
                         {{ $periodBalance < 0 ? '-Rp ' . number_format(abs($periodBalance), 0, ',', '.') : 'Rp ' . number_format($periodBalance, 0, ',', '.') }}
                     </div>
                     <div class="flex items-center gap-2 mt-1">
@@ -133,10 +134,10 @@
                 </div>
 
                 <!-- Integrated 3-Column Financial Matrix -->
-                <div class="pt-3.5 border-t border-white/[0.08] grid grid-cols-3 gap-2">
+                <div class="pt-3.5 sm:pt-4 border-t border-white/[0.08] grid grid-cols-3 gap-2 sm:gap-3.5">
                     
                     <!-- Habis Hari Ini -->
-                    <div class="surface-inset rounded-2xl p-2.5 overflow-hidden text-left {{ $scope === 'couple' ? 'border border-pink-500/20' : '' }}">
+                    <div class="surface-inset rounded-2xl p-2.5 sm:p-3.5 overflow-hidden text-left {{ $scope === 'couple' ? 'border border-pink-500/20' : '' }}">
                         <div class="flex items-center justify-between">
                             <span class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider block truncate">
                                 {{ $scope === 'couple' ? 'Hari Ini (Total)' : 'Hari Ini' }}
@@ -152,7 +153,7 @@
                     </div>
 
                     <!-- Masuk (Periode) -->
-                    <div class="surface-inset rounded-2xl p-2.5 overflow-hidden text-left">
+                    <div class="surface-inset rounded-2xl p-2.5 sm:p-3.5 overflow-hidden text-left">
                         <span class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider block truncate">
                             {{ $scope === 'couple' ? 'Total Masuk' : 'Masuk' }}
                         </span>
@@ -163,7 +164,7 @@
                     </div>
 
                     <!-- Keluar (Periode) -->
-                    <div class="surface-inset rounded-2xl p-2.5 overflow-hidden text-left">
+                    <div class="surface-inset rounded-2xl p-2.5 sm:p-3.5 overflow-hidden text-left">
                         <span class="text-[10px] text-slate-400 uppercase font-semibold tracking-wider block truncate">
                             {{ $scope === 'couple' ? 'Total Keluar' : 'Keluar' }}
                         </span>
@@ -319,7 +320,7 @@
         </div>
 
         @if($activeBudgets->count() > 0)
-            <div class="space-y-3 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-3.5">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-3.5">
                 @foreach($activeBudgets as $budget)
                     @php
                         $percentage = $budget->percentage;
@@ -424,8 +425,8 @@
     </div>
         </div>
 
-        <!-- Right Column: Transactions & Categories (4-5 cols on lg) -->
-        <div class="lg:col-span-5 xl:col-span-4 space-y-5">
+        <!-- Right Column: Transactions & Categories (5 cols on lg/xl, 4 cols on 2xl) -->
+        <div class="lg:col-span-5 2xl:col-span-4 space-y-5 lg:space-y-6 lg:sticky lg:top-20">
 
     <!-- Category Breakdown This Month -->
     @if($expenseCategories->count() > 0)
@@ -469,21 +470,21 @@
                 @foreach($recentTransactions as $tx)
                     <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-all">
                         
-                        <div class="flex items-center gap-3 overflow-hidden">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
                             <div class="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-sm" style="background-color: {{ $tx->category->color ?? '#64748b' }}">
                                 <x-icon :name="$tx->category->icon ?? 'tag'" class="w-4 h-4" />
                             </div>
-                            <div class="overflow-hidden">
+                            <div class="min-w-0 flex-1">
                                 <p class="text-xs font-bold text-slate-200 truncate">
                                     {{ $tx->description ?: $tx->category->name }}
                                 </p>
-                                <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5">
-                                    <span>{{ $tx->category->name }}</span>
-                                    <span>•</span>
-                                    <span>{{ $tx->transaction_date->translatedFormat($tx->transaction_date->isCurrentYear() ? 'l, d M' : 'l, d M Y') }}</span>
+                                <div class="flex items-center gap-1.5 text-[10px] text-slate-400 mt-0.5 min-w-0">
+                                    <span class="truncate">{{ $tx->category->name }}</span>
+                                    <span class="flex-shrink-0">•</span>
+                                    <span class="whitespace-nowrap flex-shrink-0">{{ $tx->transaction_date->translatedFormat($tx->transaction_date->isCurrentYear() ? 'l, d M' : 'l, d M Y') }}</span>
                                     @if($scope === 'couple' && $isCoupled && $partner)
-                                        <span>•</span>
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-bold {{ $tx->user_id === auth()->id() ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-pink-500/20 text-pink-300 border border-pink-500/30' }}">
+                                        <span class="flex-shrink-0">•</span>
+                                        <span class="flex-shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold {{ $tx->user_id === auth()->id() ? 'bg-slate-800 text-slate-300 border border-slate-700' : 'bg-pink-500/20 text-pink-300 border border-pink-500/30' }}">
                                             {{ $tx->user_id === auth()->id() ? 'Anda' : Str::limit($partner->name, 8) }}
                                         </span>
                                     @endif

@@ -1,4 +1,8 @@
-@if($totalFilteredExpense > 0)
+@php
+    $effectiveChartTotal = $chartTotalExpense ?? $totalFilteredExpense;
+    $activeChartCategory = collect($expenseChartCategories)->firstWhere('id', $selectedCategoryId ?? null);
+@endphp
+@if($effectiveChartTotal > 0)
 <div class="surface-card rounded-2xl p-4 space-y-4 transition-all">
     
     <!-- Header: Title & Switcher -->
@@ -8,11 +12,21 @@
                 <x-icon name="pie-chart" class="w-4 h-4" />
             </span>
             <div>
-                <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                <h2 class="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5 flex-wrap">
                     <span>Grafik Pengeluaran per Kategori</span>
+                    @if($activeChartCategory)
+                        <button type="button"
+                                onclick="toggleChartCategoryFilter({{ $activeChartCategory['id'] }})"
+                                title="Klik untuk tampilkan semua kategori"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold normal-case tracking-normal bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition-all cursor-pointer">
+                            <span>Filter: {{ $activeChartCategory['name'] }}</span>
+                            <x-icon name="x" class="w-2.5 h-2.5" />
+                        </button>
+                    @endif
                 </h2>
                 <p class="text-[10px] text-slate-400">
-                    Total: <span class="font-bold text-rose-400 num-tabular">Rp {{ number_format($totalFilteredExpense, 0, ',', '.') }}</span>
+                    Total Periode: <span class="font-bold text-rose-400 num-tabular">Rp {{ number_format($effectiveChartTotal, 0, ',', '.') }}</span>
+                    <span class="text-slate-500 ml-1">• Klik kategori untuk filter daftar transaksi</span>
                 </p>
             </div>
         </div>
@@ -52,13 +66,18 @@
                     </circle>
                     <!-- Category Colored Slices -->
                     @foreach($expenseChartCategories as $cat)
+                        @php
+                            $isSelected = ($selectedCategoryId ?? null) === $cat['id'];
+                            $isDimmed = ($selectedCategoryId ?? null) !== null && ! $isSelected;
+                        @endphp
                         <circle cx="80" cy="80" r="58"
                                 fill="none"
                                 stroke="{{ $cat['color'] }}"
-                                stroke-width="18"
+                                stroke-width="{{ $isSelected ? '21' : '18' }}"
                                 stroke-dasharray="{{ $cat['stroke_dasharray'] }}"
                                 stroke-dashoffset="{{ $cat['stroke_dashoffset'] }}"
-                                class="transition-all duration-300 hover:opacity-80 cursor-pointer"
+                                class="transition-all duration-300 cursor-pointer {{ $isDimmed ? 'opacity-35 hover:opacity-85' : 'hover:opacity-85' }}"
+                                onclick="toggleChartCategoryFilter({{ $cat['id'] }})"
                                 onmouseenter="hoverCircleCategory('{{ addslashes($cat['name']) }}', '{{ number_format($cat['total'], 0, ',', '.') }}', '{{ $cat['percentage'] }}%')"
                                 onmouseleave="resetCircleCategory()">
                         </circle>
@@ -68,13 +87,13 @@
                 <!-- Center Text Overlay -->
                 <div class="absolute inset-0 flex flex-col items-center justify-center text-center p-3 pointer-events-none select-none">
                     <span id="circleCenterLabel" class="text-[9px] font-semibold text-slate-400 uppercase tracking-wider truncate max-w-[100px] transition-all">
-                        Total Keluar
+                        {{ $activeChartCategory ? $activeChartCategory['name'] : 'Total Keluar' }}
                     </span>
                     <span id="circleCenterAmount" class="text-xs sm:text-sm font-extrabold text-white num-tabular tracking-tight transition-all mt-0.5">
-                        Rp {{ number_format($totalFilteredExpense, 0, ',', '.') }}
+                        Rp {{ number_format($activeChartCategory ? $activeChartCategory['total'] : $effectiveChartTotal, 0, ',', '.') }}
                     </span>
-                    <span id="circleCenterBadge" class="hidden text-[9px] font-bold text-rose-400 num-tabular mt-0.5 px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/25">
-                        100%
+                    <span id="circleCenterBadge" class="{{ $activeChartCategory ? '' : 'hidden' }} text-[9px] font-bold text-rose-400 num-tabular mt-0.5 px-1.5 py-0.5 rounded-full bg-rose-500/15 border border-rose-500/25">
+                        {{ $activeChartCategory ? $activeChartCategory['percentage'] . '%' : '100%' }}
                     </span>
                 </div>
             </div>
@@ -82,7 +101,13 @@
             <!-- Category Breakdown List (Right side on desktop, Below on mobile) -->
             <div class="w-full flex-1 space-y-2">
                 @foreach($expenseChartCategories as $cat)
-                    <div class="p-2.5 surface-inset hover:bg-white/[0.04] rounded-xl flex items-center justify-between gap-3 transition-all cursor-pointer group"
+                    @php
+                        $isSelected = ($selectedCategoryId ?? null) === $cat['id'];
+                        $isDimmed = ($selectedCategoryId ?? null) !== null && ! $isSelected;
+                    @endphp
+                    <div class="p-2.5 rounded-xl flex items-center justify-between gap-3 transition-all cursor-pointer group {{ $isSelected ? 'bg-emerald-500/[0.08] border border-emerald-500/40 ring-1 ring-emerald-500/20' : 'surface-inset hover:bg-white/[0.04]' }} {{ $isDimmed ? 'opacity-65 hover:opacity-100' : '' }}"
+                         onclick="toggleChartCategoryFilter({{ $cat['id'] }})"
+                         title="{{ $isSelected ? 'Klik lagi untuk menampilkan semua kategori' : 'Klik untuk memfilter transaksi kategori ' . $cat['name'] }}"
                          onmouseenter="hoverCircleCategory('{{ addslashes($cat['name']) }}', '{{ number_format($cat['total'], 0, ',', '.') }}', '{{ $cat['percentage'] }}%')"
                          onmouseleave="resetCircleCategory()">
                         <div class="flex items-center gap-2.5 overflow-hidden flex-1 min-w-0">
@@ -92,7 +117,12 @@
                             </div>
                             <div class="overflow-hidden flex-1 min-w-0">
                                 <div class="flex items-center justify-between gap-2">
-                                    <p class="text-xs font-semibold text-slate-200 truncate group-hover:text-white">{{ $cat['name'] }}</p>
+                                    <div class="flex items-center gap-1.5 min-w-0">
+                                        <p class="text-xs font-semibold truncate {{ $isSelected ? 'text-white' : 'text-slate-200 group-hover:text-white' }}">{{ $cat['name'] }}</p>
+                                        @if($isSelected)
+                                            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex-shrink-0">Aktif</span>
+                                        @endif
+                                    </div>
                                     <span class="text-xs font-bold text-rose-400 num-tabular flex-shrink-0">
                                         Rp {{ number_format($cat['total'], 0, ',', '.') }}
                                     </span>
@@ -181,9 +211,25 @@
 
 </div>
 
+@php
+    $defaultCenterLabel = $activeChartCategory ? $activeChartCategory['name'] : 'Total Keluar';
+    $defaultCenterAmount = 'Rp ' . number_format($activeChartCategory ? $activeChartCategory['total'] : $effectiveChartTotal, 0, ',', '.');
+    $defaultCenterBadge = $activeChartCategory ? ($activeChartCategory['percentage'] . '%') : null;
+@endphp
 <script>
-    const defaultCenterLabel = 'Total Keluar';
-    const defaultCenterAmount = 'Rp {{ number_format($totalFilteredExpense, 0, ',', '.') }}';
+    const defaultCenterLabel = @json($defaultCenterLabel);
+    const defaultCenterAmount = @json($defaultCenterAmount);
+    const defaultCenterBadge = @json($defaultCenterBadge);
+
+    function toggleChartCategoryFilter(categoryId) {
+        const form = document.getElementById('transactionFilterForm');
+        const categorySelect = document.getElementById('filter_category_id');
+        if (!form || !categorySelect) return;
+
+        const targetId = String(categoryId);
+        categorySelect.value = (categorySelect.value === targetId) ? '' : targetId;
+        form.submit();
+    }
 
     function hoverCircleCategory(name, amount, percent) {
         const lbl = document.getElementById('circleCenterLabel');
@@ -205,7 +251,14 @@
 
         if (lbl) lbl.innerText = defaultCenterLabel;
         if (amt) amt.innerText = defaultCenterAmount;
-        if (badge) badge.classList.add('hidden');
+        if (badge) {
+            if (defaultCenterBadge) {
+                badge.innerText = defaultCenterBadge;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
     }
 
     function switchChartTab(tab) {
